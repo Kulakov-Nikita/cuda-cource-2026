@@ -1,5 +1,5 @@
-#include <cuda_runtime.h>
 #include <cublas_v2.h>
+#include <cuda_runtime.h>
 
 #include <algorithm>
 #include <chrono>
@@ -43,19 +43,18 @@ struct Options {
 };
 
 void printHelp() {
-    std::cout
-        << "Usage: ./build/submission --input FILE --output FILE [options]\n"
-        << "       ./build/submission --bank-test [options]\n\n"
-        << "Input: M K N, then A (M x K) and B (K x N), row-major FP32.\n"
-        << "Output: M N, then C (M x N), row-major FP32.\n\n"
-        << "Options:\n"
-        << "  --mode naive|tiled       Output kernel (default: tiled)\n"
-        << "  --tile 8|16|32           Tile size for tiled kernel (default: 16)\n"
-        << "  --warmup N               Warmup launches (default: 3)\n"
-        << "  --repeat N               Timed launches (default: 10)\n"
-        << "  --bank-test              Run the shared-memory bank conflict test\n"
-        << "  --bank-iterations N      Loads per thread in bank test (default: 4096)\n"
-        << "  --help                   Show this message\n";
+    std::cout << "Usage: ./build/submission --input FILE --output FILE [options]\n"
+              << "       ./build/submission --bank-test [options]\n\n"
+              << "Input: M K N, then A (M x K) and B (K x N), row-major FP32.\n"
+              << "Output: M N, then C (M x N), row-major FP32.\n\n"
+              << "Options:\n"
+              << "  --mode naive|tiled       Output kernel (default: tiled)\n"
+              << "  --tile 8|16|32           Tile size for tiled kernel (default: 16)\n"
+              << "  --warmup N               Warmup launches (default: 3)\n"
+              << "  --repeat N               Timed launches (default: 10)\n"
+              << "  --bank-test              Run the shared-memory bank conflict test\n"
+              << "  --bank-iterations N      Loads per thread in bank test (default: 4096)\n"
+              << "  --help                   Show this message\n";
 }
 
 int parseInt(const char *value, const char *name) {
@@ -80,9 +79,8 @@ Options parseOptions(int argc, char **argv) {
             options.help = true;
         } else if (arg == "--bank-test") {
             options.bankTest = true;
-        } else if (arg == "--input" || arg == "--output" || arg == "--mode" ||
-                   arg == "--tile" || arg == "--warmup" || arg == "--repeat" ||
-                   arg == "--bank-iterations") {
+        } else if (arg == "--input" || arg == "--output" || arg == "--mode" || arg == "--tile" ||
+                   arg == "--warmup" || arg == "--repeat" || arg == "--bank-iterations") {
             if (i + 1 >= argc) {
                 std::cerr << "Missing value for " << arg << '\n';
                 std::exit(2);
@@ -119,8 +117,8 @@ bool checkedProduct(std::size_t a, std::size_t b, std::size_t *result) {
     return true;
 }
 
-void readInput(const std::string &path, int *m, int *k, int *n,
-               std::vector<float> *a, std::vector<float> *b) {
+void readInput(const std::string &path, int *m, int *k, int *n, std::vector<float> *a,
+               std::vector<float> *b) {
     std::ifstream file(path);
     if (!file) {
         std::cerr << "Cannot open input file: " << path << '\n';
@@ -192,10 +190,8 @@ __global__ void tiledKernel(const float *a, const float *b, float *c, int m, int
         int aCol = tile * TILE + threadIdx.x;
         int bRow = tile * TILE + threadIdx.y;
 
-        tileA[threadIdx.y][threadIdx.x] =
-            (row < m && aCol < k) ? a[row * k + aCol] : 0.0f;
-        tileB[threadIdx.y][threadIdx.x] =
-            (bRow < k && col < n) ? b[bRow * n + col] : 0.0f;
+        tileA[threadIdx.y][threadIdx.x] = (row < m && aCol < k) ? a[row * k + aCol] : 0.0f;
+        tileB[threadIdx.y][threadIdx.x] = (bRow < k && col < n) ? b[bRow * n + col] : 0.0f;
         __syncthreads();
 
         for (int i = 0; i < TILE; ++i) {
@@ -232,8 +228,7 @@ double median(std::vector<float> values) {
     return values[middle];
 }
 
-template <typename Function>
-double benchmark(Function function, int warmup, int repeat) {
+template <typename Function> double benchmark(Function function, int warmup, int repeat) {
     for (int i = 0; i < warmup; ++i) {
         function();
     }
@@ -266,16 +261,16 @@ void runBankTest(const Options &options) {
 
     double unpadded = benchmark(
         [&]() {
-            bankConflictKernel<<<1, 32, 32 * 32 * sizeof(float)>>>(
-                deviceOutput, 32, options.bankIterations);
+            bankConflictKernel<<<1, 32, 32 * 32 * sizeof(float)>>>(deviceOutput, 32,
+                                                                   options.bankIterations);
             checkCuda(cudaGetLastError(), "bankConflictKernel unpadded");
         },
         options.warmup, options.repeat);
 
     double padded = benchmark(
         [&]() {
-            bankConflictKernel<<<1, 32, 32 * 33 * sizeof(float)>>>(
-                deviceOutput, 33, options.bankIterations);
+            bankConflictKernel<<<1, 32, 32 * 33 * sizeof(float)>>>(deviceOutput, 33,
+                                                                   options.bankIterations);
             checkCuda(cudaGetLastError(), "bankConflictKernel padded");
         },
         options.warmup, options.repeat);
@@ -287,8 +282,7 @@ void runBankTest(const Options &options) {
     checkCuda(cudaFree(deviceOutput), "cudaFree bank output");
 }
 
-template <typename Function>
-void launchAndCheck(Function function, const char *name) {
+template <typename Function> void launchAndCheck(Function function, const char *name) {
     function();
     checkCuda(cudaGetLastError(), name);
 }
@@ -366,48 +360,56 @@ int main(int argc, char **argv) {
     checkCuda(cudaEventCreate(&transferStart), "cudaEventCreate transfer start");
     checkCuda(cudaEventCreate(&transferStop), "cudaEventCreate transfer stop");
     checkCuda(cudaEventRecord(transferStart), "record H2D start");
-    checkCuda(cudaMemcpy(deviceA, hostA.data(), hostA.size() * sizeof(float),
-                         cudaMemcpyHostToDevice), "copy A H2D");
-    checkCuda(cudaMemcpy(deviceB, hostB.data(), hostB.size() * sizeof(float),
-                         cudaMemcpyHostToDevice), "copy B H2D");
+    checkCuda(
+        cudaMemcpy(deviceA, hostA.data(), hostA.size() * sizeof(float), cudaMemcpyHostToDevice),
+        "copy A H2D");
+    checkCuda(
+        cudaMemcpy(deviceB, hostB.data(), hostB.size() * sizeof(float), cudaMemcpyHostToDevice),
+        "copy B H2D");
     checkCuda(cudaEventRecord(transferStop), "record H2D stop");
     checkCuda(cudaEventSynchronize(transferStop), "sync H2D");
     float h2dMilliseconds = 0.0f;
     checkCuda(cudaEventElapsedTime(&h2dMilliseconds, transferStart, transferStop), "H2D time");
 
     checkCuda(cudaMemcpy(deviceA64, hostA64.data(), hostA64.size() * sizeof(double),
-                         cudaMemcpyHostToDevice), "copy A64");
+                         cudaMemcpyHostToDevice),
+              "copy A64");
     checkCuda(cudaMemcpy(deviceB64, hostB64.data(), hostB64.size() * sizeof(double),
-                         cudaMemcpyHostToDevice), "copy B64");
+                         cudaMemcpyHostToDevice),
+              "copy B64");
     checkCuda(cudaMemcpy(deviceAbsA64, hostAbsA64.data(), hostAbsA64.size() * sizeof(double),
-                         cudaMemcpyHostToDevice), "copy abs A64");
+                         cudaMemcpyHostToDevice),
+              "copy abs A64");
     checkCuda(cudaMemcpy(deviceAbsB64, hostAbsB64.data(), hostAbsB64.size() * sizeof(double),
-                         cudaMemcpyHostToDevice), "copy abs B64");
+                         cudaMemcpyHostToDevice),
+              "copy abs B64");
 
     cublasHandle_t handle;
     checkCublas(cublasCreate(&handle), "cublasCreate");
     checkCublas(cublasSetMathMode(handle, CUBLAS_DEFAULT_MATH), "cublasSetMathMode");
     const double oneDouble = 1.0;
     const double zeroDouble = 0.0;
-    checkCublas(cublasDgemm(handle, CUBLAS_OP_N, CUBLAS_OP_N, n, m, k,
-                            &oneDouble, deviceB64, n, deviceA64, k,
-                            &zeroDouble, deviceReference, n), "cublasDgemm reference");
-    checkCublas(cublasDgemm(handle, CUBLAS_OP_N, CUBLAS_OP_N, n, m, k,
-                            &oneDouble, deviceAbsB64, n, deviceAbsA64, k,
-                            &zeroDouble, deviceSumAbs, n), "cublasDgemm error bound");
+    checkCublas(cublasDgemm(handle, CUBLAS_OP_N, CUBLAS_OP_N, n, m, k, &oneDouble, deviceB64, n,
+                            deviceA64, k, &zeroDouble, deviceReference, n),
+                "cublasDgemm reference");
+    checkCublas(cublasDgemm(handle, CUBLAS_OP_N, CUBLAS_OP_N, n, m, k, &oneDouble, deviceAbsB64, n,
+                            deviceAbsA64, k, &zeroDouble, deviceSumAbs, n),
+                "cublasDgemm error bound");
 
     int naiveBlocks = static_cast<int>((cSize + 255) / 256);
     double naiveMs = benchmark(
         [&]() {
-            launchAndCheck([&]() {
-                naiveKernel<<<naiveBlocks, 256>>>(deviceA, deviceB, deviceNaive, m, k, n);
-            }, "naiveKernel");
-        }, options.warmup, options.repeat);
+            launchAndCheck(
+                [&]() {
+                    naiveKernel<<<naiveBlocks, 256>>>(deviceA, deviceB, deviceNaive, m, k, n);
+                },
+                "naiveKernel");
+        },
+        options.warmup, options.repeat);
 
     double tiledMs = 0.0;
     dim3 block(options.tile, options.tile);
-    dim3 grid((n + options.tile - 1) / options.tile,
-              (m + options.tile - 1) / options.tile);
+    dim3 grid((n + options.tile - 1) / options.tile, (m + options.tile - 1) / options.tile);
     auto tiledLaunch = [&]() {
         if (options.tile == 8) {
             tiledKernel<8><<<grid, block>>>(deviceA, deviceB, deviceTiled, m, k, n);
@@ -424,10 +426,11 @@ int main(int argc, char **argv) {
     const float zeroFloat = 0.0f;
     double cublasMs = benchmark(
         [&]() {
-            checkCublas(cublasSgemm(handle, CUBLAS_OP_N, CUBLAS_OP_N, n, m, k,
-                                    &oneFloat, deviceB, n, deviceA, k,
-                                    &zeroFloat, deviceCublas, n), "cublasSgemm");
-        }, options.warmup, options.repeat);
+            checkCublas(cublasSgemm(handle, CUBLAS_OP_N, CUBLAS_OP_N, n, m, k, &oneFloat, deviceB,
+                                    n, deviceA, k, &zeroFloat, deviceCublas, n),
+                        "cublasSgemm");
+        },
+        options.warmup, options.repeat);
 
     std::vector<double> reference(cSize);
     std::vector<double> sumAbs(cSize);
@@ -435,15 +438,18 @@ int main(int argc, char **argv) {
     std::vector<float> tiled(cSize);
     std::vector<float> cublas(cSize);
     checkCuda(cudaMemcpy(reference.data(), deviceReference, cSize * sizeof(double),
-                         cudaMemcpyDeviceToHost), "copy reference D2H");
-    checkCuda(cudaMemcpy(sumAbs.data(), deviceSumAbs, cSize * sizeof(double),
-                         cudaMemcpyDeviceToHost), "copy sum abs D2H");
+                         cudaMemcpyDeviceToHost),
+              "copy reference D2H");
+    checkCuda(
+        cudaMemcpy(sumAbs.data(), deviceSumAbs, cSize * sizeof(double), cudaMemcpyDeviceToHost),
+        "copy sum abs D2H");
     checkCuda(cudaMemcpy(naive.data(), deviceNaive, cSize * sizeof(float), cudaMemcpyDeviceToHost),
               "copy naive D2H");
     checkCuda(cudaMemcpy(tiled.data(), deviceTiled, cSize * sizeof(float), cudaMemcpyDeviceToHost),
               "copy tiled D2H");
-    checkCuda(cudaMemcpy(cublas.data(), deviceCublas, cSize * sizeof(float),
-                         cudaMemcpyDeviceToHost), "copy cuBLAS D2H");
+    checkCuda(
+        cudaMemcpy(cublas.data(), deviceCublas, cSize * sizeof(float), cudaMemcpyDeviceToHost),
+        "copy cuBLAS D2H");
 
     double u = std::ldexp(1.0, -24);
     double q = 2.0 * k * u;
@@ -452,9 +458,9 @@ int main(int argc, char **argv) {
     double maxTiledError = 0.0;
     double maxCublasError = 0.0;
     for (std::size_t i = 0; i < cSize; ++i) {
-        double tolerance = gamma * sumAbs[i] +
-                           8.0 * std::numeric_limits<double>::epsilon() *
-                               std::max({1.0, std::abs(reference[i]), sumAbs[i]});
+        double tolerance =
+            gamma * sumAbs[i] + 8.0 * std::numeric_limits<double>::epsilon() *
+                                    std::max({1.0, std::abs(reference[i]), sumAbs[i]});
         double errorNaive = std::abs(static_cast<double>(naive[i]) - reference[i]);
         double errorTiled = std::abs(static_cast<double>(tiled[i]) - reference[i]);
         double errorCublas = std::abs(static_cast<double>(cublas[i]) - reference[i]);
@@ -501,11 +507,9 @@ int main(int argc, char **argv) {
     }
 
     double operations = 2.0 * static_cast<double>(m) * n * k;
-    auto gflops = [operations](double milliseconds) {
-        return operations / (milliseconds * 1.0e6);
-    };
-    std::cout << std::fixed << std::setprecision(4)
-              << "M: " << m << ", K: " << k << ", N: " << n << '\n'
+    auto gflops = [operations](double milliseconds) { return operations / (milliseconds * 1.0e6); };
+    std::cout << std::fixed << std::setprecision(4) << "M: " << m << ", K: " << k << ", N: " << n
+              << '\n'
               << "Output mode: " << options.mode << '\n'
               << "Tile: " << options.tile << " x " << options.tile << '\n'
               << "Warmup: " << options.warmup << ", repeat: " << options.repeat << '\n'
