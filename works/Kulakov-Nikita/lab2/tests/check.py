@@ -25,8 +25,19 @@ def read_result(path):
 
 def run(binary, input_path, output_path, mode, tile=16):
     subprocess.run(
-        [binary, "--input", str(input_path), "--output", str(output_path),
-         "--mode", mode, "--tile", str(tile), "--repeat", "3"],
+        [
+            binary,
+            "--input",
+            str(input_path),
+            "--output",
+            str(output_path),
+            "--mode",
+            mode,
+            "--tile",
+            str(tile),
+            "--repeat",
+            "3",
+        ],
         check=True,
     )
     return read_result(output_path)
@@ -60,9 +71,13 @@ def check_case(binary, temp, m, k, n, seed):
     for mode, tile in [("naive", 16)] + [("tiled", t) for t in (8, 16, 32)]:
         result = run(binary, input_path, output_path, mode, tile)
         if result.shape != reference.shape or not np.all(np.isfinite(result)):
-            raise RuntimeError(f"Invalid output: {m}x{k} * {k}x{n}, {mode}, tile={tile}")
+            raise RuntimeError(
+                f"Invalid output: {m}x{k} * {k}x{n}, {mode}, tile={tile}"
+            )
         if np.any(np.abs(result - reference) > tol):
-            raise RuntimeError(f"Numerical check failed: {m}x{k} * {k}x{n}, {mode}, tile={tile}")
+            raise RuntimeError(
+                f"Numerical check failed: {m}x{k} * {k}x{n}, {mode}, tile={tile}"
+            )
         print(f"OK: {m}x{k} * {k}x{n}, {mode}, tile={tile}")
 
 

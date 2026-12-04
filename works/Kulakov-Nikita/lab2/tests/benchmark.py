@@ -30,16 +30,42 @@ def main():
         for seed, (m, k, n) in enumerate(CASES, start=42):
             input_path = temp / f"input-{m}-{k}-{n}.txt"
             subprocess.run(
-                [sys.executable, str(generator), "--m", str(m), "--k", str(k),
-                 "--n", str(n), "--seed", str(seed), "--output", str(input_path)],
+                [
+                    sys.executable,
+                    str(generator),
+                    "--m",
+                    str(m),
+                    "--k",
+                    str(k),
+                    "--n",
+                    str(n),
+                    "--seed",
+                    str(seed),
+                    "--output",
+                    str(input_path),
+                ],
                 check=True,
             )
             for tile in (8, 16, 32):
-                print(f"\n=== {m}x{k} * {k}x{n}, tile={tile}, warmup=1, repeat={args.repeat} ===",
-                      flush=True)
+                print(
+                    f"\n=== {m}x{k} * {k}x{n}, tile={tile}, "
+                    f"warmup=1, repeat={args.repeat} ===",
+                    flush=True,
+                )
                 subprocess.run(
-                    [binary, "--input", str(input_path), "--output", str(temp / "result.txt"),
-                     "--mode", "tiled", "--tile", str(tile), "--repeat", str(args.repeat)],
+                    [
+                        binary,
+                        "--input",
+                        str(input_path),
+                        "--output",
+                        str(temp / "result.txt"),
+                        "--mode",
+                        "tiled",
+                        "--tile",
+                        str(tile),
+                        "--repeat",
+                        str(args.repeat),
+                    ],
                     check=True,
                 )
 
