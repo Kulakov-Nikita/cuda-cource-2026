@@ -71,13 +71,9 @@ def check_case(binary, temp, m, k, n, seed):
     for mode, tile in [("naive", 16)] + [("tiled", t) for t in (8, 16, 32)]:
         result = run(binary, input_path, output_path, mode, tile)
         if result.shape != reference.shape or not np.all(np.isfinite(result)):
-            raise RuntimeError(
-                f"Invalid output: {m}x{k} * {k}x{n}, {mode}, tile={tile}"
-            )
+            raise RuntimeError(f"Invalid output: {m}x{k} * {k}x{n}, {mode}, tile={tile}")
         if np.any(np.abs(result - reference) > tol):
-            raise RuntimeError(
-                f"Numerical check failed: {m}x{k} * {k}x{n}, {mode}, tile={tile}"
-            )
+            raise RuntimeError(f"Numerical check failed: {m}x{k} * {k}x{n}, {mode}, tile={tile}")
         print(f"OK: {m}x{k} * {k}x{n}, {mode}, tile={tile}")
 
 

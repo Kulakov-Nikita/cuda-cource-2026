@@ -48,8 +48,7 @@ def main():
             )
             for tile in (8, 16, 32):
                 print(
-                    f"\n=== {m}x{k} * {k}x{n}, tile={tile}, "
-                    f"warmup=1, repeat={args.repeat} ===",
+                    f"\n=== {m}x{k} * {k}x{n}, tile={tile}, warmup=1, repeat={args.repeat} ===",
                     flush=True,
                 )
                 subprocess.run(

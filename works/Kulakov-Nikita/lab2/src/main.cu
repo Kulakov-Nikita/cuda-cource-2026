@@ -147,8 +147,7 @@ __global__ void tiled(const float *a, const float *b, float *c, int m, int k,
 
   for (int base = 0; base < k; base += T) {
     int ac = base + threadIdx.x, br = base + threadIdx.y;
-    as[threadIdx.y][threadIdx.x] =
-        row < m && ac < k ? a[row * k + ac] : 0.0f;
+    as[threadIdx.y][threadIdx.x] = row < m && ac < k ? a[row * k + ac] : 0.0f;
     bs[threadIdx.y][threadIdx.x] =
         br < k && col < n ? b[br * n + col] : 0.0f;
     __syncthreads();
