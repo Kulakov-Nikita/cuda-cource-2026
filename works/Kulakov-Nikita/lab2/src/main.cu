@@ -209,7 +209,8 @@ double median(std::vector<float> &times) {
   return times.size() % 2 ? times[mid] : (times[mid - 1] + times[mid]) / 2.0;
 }
 
-template <class F> double measure(F launch, int repeat) {
+template <class F>
+double measure(F launch, int repeat) {
   launch();
   cudaCheck(cudaDeviceSynchronize());
   cudaEvent_t start, stop;
