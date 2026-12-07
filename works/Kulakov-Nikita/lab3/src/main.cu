@@ -134,7 +134,7 @@ bool ValidOptions(const Options &options) {
 }
 
 void ReadPngGray(const std::string &path, int *width, int *height,
-                   std::vector<unsigned char> *pixels) {
+                 std::vector<unsigned char> *pixels) {
   std::vector<unsigned char> rgb;
   unsigned png_width = 0;
   unsigned png_height = 0;
