@@ -81,7 +81,9 @@ def main():
 
                 for mode, label in labels.items():
                     kernel_ms = get_time(result.stdout, label)
-                    print(f"{width},{height},{block},{mode},{kernel_ms:.4f},{h2d_ms:.4f},{d2h_ms:.4f}")
+                    print(
+                        f"{width},{height},{block},{mode},{kernel_ms:.4f},{h2d_ms:.4f},{d2h_ms:.4f}"
+                    )
 
 
 if __name__ == "__main__":

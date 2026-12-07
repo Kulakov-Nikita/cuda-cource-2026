@@ -13,7 +13,7 @@
 
 #include "../third_party/lodepng.h.inc"
 
-void check_cuda(cudaError_t error, const char *operation) {
+void CheckCuda(cudaError_t error, const char *operation) {
   if (error != cudaSuccess) {
     std::cerr << operation << ": " << cudaGetErrorString(error) << '\n';
     std::exit(1);
@@ -50,7 +50,7 @@ struct ValidationResults {
   int shared_opt_max_error = 0;
 };
 
-void print_help() {
+void PrintHelp() {
   std::cout
       << "Usage: ./build/submission --input input.png --output output.png "
          "[options]\n\n"
@@ -65,7 +65,7 @@ void print_help() {
       << "Grayscale: (299 * R + 587 * G + 114 * B + 500) / 1000.\n";
 }
 
-int parse_int(const char *value, const char *name) {
+int ParseInt(const char *value, const char *name) {
   try {
     std::size_t used = 0;
     int result = std::stoi(value, &used);
@@ -79,7 +79,7 @@ int parse_int(const char *value, const char *name) {
   }
 }
 
-Options parse_options(int argc, char **argv) {
+Options ParseOptions(int argc, char **argv) {
   Options options;
 
   for (int i = 1; i < argc; ++i) {
@@ -103,9 +103,9 @@ Options parse_options(int argc, char **argv) {
       } else if (arg == "--mode") {
         options.mode = value;
       } else if (arg == "--block") {
-        options.block = parse_int(value, "--block");
+        options.block = ParseInt(value, "--block");
       } else if (arg == "--repeat") {
-        options.repeat = parse_int(value, "--repeat");
+        options.repeat = ParseInt(value, "--repeat");
       } else {
         options.gray_output = value;
       }
@@ -118,11 +118,11 @@ Options parse_options(int argc, char **argv) {
   return options;
 }
 
-bool valid_options(const Options &options) {
+bool ValidOptions(const Options &options) {
   bool valid_mode = options.mode == "global" || options.mode == "shared" ||
                     options.mode == "shared_opt";
-  bool valid_block = options.block == 8 || options.block == 16 ||
-                     options.block == 32;
+  bool valid_block =
+      options.block == 8 || options.block == 16 || options.block == 32;
 
   if (options.input.empty() || options.output.empty() || !valid_mode ||
       !valid_block || options.repeat < 1) {
@@ -133,7 +133,7 @@ bool valid_options(const Options &options) {
   return true;
 }
 
-void read_png_gray(const std::string &path, int *width, int *height,
+void ReadPngGray(const std::string &path, int *width, int *height,
                    std::vector<unsigned char> *pixels) {
   std::vector<unsigned char> rgb;
   unsigned png_width = 0;
@@ -176,7 +176,7 @@ void read_png_gray(const std::string &path, int *width, int *height,
   }
 }
 
-void write_png_gray(const std::string &path, int width, int height,
+void WritePngGray(const std::string &path, int width, int height,
                     const std::vector<unsigned char> &pixels) {
   lodepng::State state;
   state.encoder.auto_convert = 0;
@@ -200,7 +200,7 @@ void write_png_gray(const std::string &path, int width, int height,
   }
 }
 
-__device__ unsigned char make_sobel_pixel(int p00, int p01, int p02, int p10,
+__device__ unsigned char MakeSobelPixel(int p00, int p01, int p02, int p10,
                                           int p12, int p20, int p21, int p22) {
   int gx = -p00 + p02 - 2 * p10 + 2 * p12 - p20 + p22;
   int gy = -p00 - 2 * p01 - p02 + p20 + 2 * p21 + p22;
@@ -215,12 +215,12 @@ __device__ unsigned char make_sobel_pixel(int p00, int p01, int p02, int p10,
   return static_cast<unsigned char>(value);
 }
 
-__device__ bool is_border_pixel(int x, int y, int width, int height) {
+__device__ bool IsBorderPixel(int x, int y, int width, int height) {
   return width < 3 || height < 3 || x == 0 || y == 0 || x == width - 1 ||
          y == height - 1;
 }
 
-__global__ void sobel_global_kernel(const unsigned char *input,
+__global__ void SobelGlobalKernel(const unsigned char *input,
                                     unsigned char *output, int width,
                                     int height) {
   int x = blockIdx.x * blockDim.x + threadIdx.x;
@@ -229,7 +229,7 @@ __global__ void sobel_global_kernel(const unsigned char *input,
   if (x >= width || y >= height) {
     return;
   }
-  if (is_border_pixel(x, y, width, height)) {
+  if (IsBorderPixel(x, y, width, height)) {
     output[y * width + x] = 0;
     return;
   }
@@ -244,10 +244,10 @@ __global__ void sobel_global_kernel(const unsigned char *input,
   int p22 = input[(y + 1) * width + x + 1];
 
   output[y * width + x] =
-      make_sobel_pixel(p00, p01, p02, p10, p12, p20, p21, p22);
+      MakeSobelPixel(p00, p01, p02, p10, p12, p20, p21, p22);
 }
 
-__device__ void load_shared_tile(const unsigned char *input, int width,
+__device__ void LoadSharedTile(const unsigned char *input, int width,
                                  int height, int tile_width, int tile_size,
                                  unsigned char *tile) {
   int thread_id = threadIdx.y * blockDim.x + threadIdx.x;
@@ -268,7 +268,7 @@ __device__ void load_shared_tile(const unsigned char *input, int width,
   }
 }
 
-__device__ unsigned char calculate_shared_pixel(const unsigned char *tile,
+__device__ unsigned char CalculateSharedPixel(const unsigned char *tile,
                                                 int tile_width, int sx,
                                                 int sy) {
   int p00 = tile[(sy - 1) * tile_width + sx - 1];
@@ -280,10 +280,10 @@ __device__ unsigned char calculate_shared_pixel(const unsigned char *tile,
   int p21 = tile[(sy + 1) * tile_width + sx];
   int p22 = tile[(sy + 1) * tile_width + sx + 1];
 
-  return make_sobel_pixel(p00, p01, p02, p10, p12, p20, p21, p22);
+  return MakeSobelPixel(p00, p01, p02, p10, p12, p20, p21, p22);
 }
 
-__global__ void sobel_shared_kernel(const unsigned char *input,
+__global__ void SobelSharedKernel(const unsigned char *input,
                                     unsigned char *output, int width,
                                     int height) {
   extern __shared__ unsigned char tile[];
@@ -291,7 +291,7 @@ __global__ void sobel_shared_kernel(const unsigned char *input,
   int tile_height = blockDim.y + 2;
   int tile_size = tile_width * tile_height;
 
-  load_shared_tile(input, width, height, tile_width, tile_size, tile);
+  LoadSharedTile(input, width, height, tile_width, tile_size, tile);
   __syncthreads();
 
   int x = blockIdx.x * blockDim.x + threadIdx.x;
@@ -299,18 +299,18 @@ __global__ void sobel_shared_kernel(const unsigned char *input,
   if (x >= width || y >= height) {
     return;
   }
-  if (is_border_pixel(x, y, width, height)) {
+  if (IsBorderPixel(x, y, width, height)) {
     output[y * width + x] = 0;
     return;
   }
 
   int sx = threadIdx.x + 1;
   int sy = threadIdx.y + 1;
-  output[y * width + x] = calculate_shared_pixel(tile, tile_width, sx, sy);
+  output[y * width + x] = CalculateSharedPixel(tile, tile_width, sx, sy);
 }
 
 template <int block_size>
-__device__ void load_optimized_tile(const unsigned char *input, int width,
+__device__ void LoadOptimizedTile(const unsigned char *input, int width,
                                     int height, int *tile) {
   constexpr int tile_width = block_size + 2;
   constexpr int tile_size = tile_width * tile_width;
@@ -335,7 +335,7 @@ __device__ void load_optimized_tile(const unsigned char *input, int width,
 }
 
 template <int block_size>
-__device__ unsigned char calculate_optimized_pixel(const int *tile, int sx,
+__device__ unsigned char CalculateOptimizedPixel(const int *tile, int sx,
                                                    int sy) {
   constexpr int tile_width = block_size + 2;
   int p00 = tile[(sy - 1) * tile_width + sx - 1];
@@ -347,18 +347,18 @@ __device__ unsigned char calculate_optimized_pixel(const int *tile, int sx,
   int p21 = tile[(sy + 1) * tile_width + sx];
   int p22 = tile[(sy + 1) * tile_width + sx + 1];
 
-  return make_sobel_pixel(p00, p01, p02, p10, p12, p20, p21, p22);
+  return MakeSobelPixel(p00, p01, p02, p10, p12, p20, p21, p22);
 }
 
 template <int block_size>
-__global__ void sobel_shared_optimized_kernel(const unsigned char *input,
+__global__ void SobelSharedOptimizedKernel(const unsigned char *input,
                                               unsigned char *output, int width,
                                               int height) {
   constexpr int tile_width = block_size + 2;
   constexpr int tile_size = tile_width * tile_width;
   __shared__ int tile[tile_size];
 
-  load_optimized_tile<block_size>(input, width, height, tile);
+  LoadOptimizedTile<block_size>(input, width, height, tile);
   __syncthreads();
 
   int x = static_cast<int>(blockIdx.x) * block_size +
@@ -368,27 +368,27 @@ __global__ void sobel_shared_optimized_kernel(const unsigned char *input,
   if (x >= width || y >= height) {
     return;
   }
-  if (is_border_pixel(x, y, width, height)) {
+  if (IsBorderPixel(x, y, width, height)) {
     output[y * width + x] = 0;
     return;
   }
 
   int sx = static_cast<int>(threadIdx.x) + 1;
   int sy = static_cast<int>(threadIdx.y) + 1;
-  output[y * width + x] = calculate_optimized_pixel<block_size>(tile, sx, sy);
+  output[y * width + x] = CalculateOptimizedPixel<block_size>(tile, sx, sy);
 }
 
 template <int block_size>
-void launch_shared_optimized_kernel(const unsigned char *input,
+void LaunchSharedOptimizedKernel(const unsigned char *input,
                                     unsigned char *output, int width,
                                     int height, dim3 grid) {
   dim3 block(block_size, block_size);
-  sobel_shared_optimized_kernel<block_size>
+  SobelSharedOptimizedKernel<block_size>
       <<<grid, block>>>(input, output, width, height);
-  check_cuda(cudaGetLastError(), "sobel_shared_optimized_kernel");
+  CheckCuda(cudaGetLastError(), "SobelSharedOptimizedKernel");
 }
 
-double median(std::vector<float> values) {
+double Median(std::vector<float> values) {
   std::sort(values.begin(), values.end());
   std::size_t middle = values.size() / 2;
   if (values.size() % 2 == 0) {
@@ -398,74 +398,74 @@ double median(std::vector<float> values) {
 }
 
 template <typename Function>
-double benchmark(Function function, int repeat) {
+double Benchmark(Function function, int repeat) {
   constexpr int warmup_launches = 1;
   for (int i = 0; i < warmup_launches; ++i) {
     function();
   }
-  check_cuda(cudaDeviceSynchronize(), "warmup synchronization");
+  CheckCuda(cudaDeviceSynchronize(), "warmup synchronization");
 
   cudaEvent_t start;
   cudaEvent_t stop;
-  check_cuda(cudaEventCreate(&start), "cudaEventCreate start");
-  check_cuda(cudaEventCreate(&stop), "cudaEventCreate stop");
+  CheckCuda(cudaEventCreate(&start), "cudaEventCreate start");
+  CheckCuda(cudaEventCreate(&stop), "cudaEventCreate stop");
 
   std::vector<float> times;
   times.reserve(repeat);
   for (int i = 0; i < repeat; ++i) {
-    check_cuda(cudaEventRecord(start), "cudaEventRecord start");
+    CheckCuda(cudaEventRecord(start), "cudaEventRecord start");
     function();
-    check_cuda(cudaEventRecord(stop), "cudaEventRecord stop");
-    check_cuda(cudaEventSynchronize(stop), "cudaEventSynchronize");
+    CheckCuda(cudaEventRecord(stop), "cudaEventRecord stop");
+    CheckCuda(cudaEventSynchronize(stop), "cudaEventSynchronize");
 
     float milliseconds = 0.0f;
-    check_cuda(cudaEventElapsedTime(&milliseconds, start, stop),
+    CheckCuda(cudaEventElapsedTime(&milliseconds, start, stop),
                "cudaEventElapsedTime");
     times.push_back(milliseconds);
   }
 
-  check_cuda(cudaEventDestroy(start), "cudaEventDestroy start");
-  check_cuda(cudaEventDestroy(stop), "cudaEventDestroy stop");
-  return median(times);
+  CheckCuda(cudaEventDestroy(start), "cudaEventDestroy start");
+  CheckCuda(cudaEventDestroy(stop), "cudaEventDestroy stop");
+  return Median(times);
 }
 
-void allocate_device_buffers(DeviceBuffers *device, std::size_t image_size) {
-  check_cuda(cudaMalloc(&device->input, image_size), "cudaMalloc input");
-  check_cuda(cudaMalloc(&device->global, image_size), "cudaMalloc global");
-  check_cuda(cudaMalloc(&device->shared, image_size), "cudaMalloc shared");
-  check_cuda(cudaMalloc(&device->shared_opt, image_size),
+void AllocateDeviceBuffers(DeviceBuffers *device, std::size_t image_size) {
+  CheckCuda(cudaMalloc(&device->input, image_size), "cudaMalloc input");
+  CheckCuda(cudaMalloc(&device->global, image_size), "cudaMalloc global");
+  CheckCuda(cudaMalloc(&device->shared, image_size), "cudaMalloc shared");
+  CheckCuda(cudaMalloc(&device->shared_opt, image_size),
              "cudaMalloc shared_opt");
 }
 
-void free_device_buffers(DeviceBuffers *device) {
-  check_cuda(cudaFree(device->input), "cudaFree input");
-  check_cuda(cudaFree(device->global), "cudaFree global");
-  check_cuda(cudaFree(device->shared), "cudaFree shared");
-  check_cuda(cudaFree(device->shared_opt), "cudaFree shared_opt");
+void FreeDeviceBuffers(DeviceBuffers *device) {
+  CheckCuda(cudaFree(device->input), "cudaFree input");
+  CheckCuda(cudaFree(device->global), "cudaFree global");
+  CheckCuda(cudaFree(device->shared), "cudaFree shared");
+  CheckCuda(cudaFree(device->shared_opt), "cudaFree shared_opt");
 }
 
-float copy_input_to_device(const std::vector<unsigned char> &host_gray,
+float CopyInputToDevice(const std::vector<unsigned char> &host_gray,
                            std::size_t image_size,
                            unsigned char *device_input) {
   cudaEvent_t start;
   cudaEvent_t stop;
-  check_cuda(cudaEventCreate(&start), "cudaEventCreate H2D start");
-  check_cuda(cudaEventCreate(&stop), "cudaEventCreate H2D stop");
-  check_cuda(cudaEventRecord(start), "record H2D start");
-  check_cuda(cudaMemcpy(device_input, host_gray.data(), image_size,
+  CheckCuda(cudaEventCreate(&start), "cudaEventCreate H2D start");
+  CheckCuda(cudaEventCreate(&stop), "cudaEventCreate H2D stop");
+  CheckCuda(cudaEventRecord(start), "record H2D start");
+  CheckCuda(cudaMemcpy(device_input, host_gray.data(), image_size,
                         cudaMemcpyHostToDevice),
              "copy grayscale H2D");
-  check_cuda(cudaEventRecord(stop), "record H2D stop");
-  check_cuda(cudaEventSynchronize(stop), "sync H2D");
+  CheckCuda(cudaEventRecord(stop), "record H2D stop");
+  CheckCuda(cudaEventSynchronize(stop), "sync H2D");
 
   float milliseconds = 0.0f;
-  check_cuda(cudaEventElapsedTime(&milliseconds, start, stop), "H2D time");
-  check_cuda(cudaEventDestroy(start), "destroy H2D start");
-  check_cuda(cudaEventDestroy(stop), "destroy H2D stop");
+  CheckCuda(cudaEventElapsedTime(&milliseconds, start, stop), "H2D time");
+  CheckCuda(cudaEventDestroy(start), "destroy H2D start");
+  CheckCuda(cudaEventDestroy(stop), "destroy H2D stop");
   return milliseconds;
 }
 
-KernelTimings run_kernels(const Options &options, const DeviceBuffers &device,
+KernelTimings RunKernels(const Options &options, const DeviceBuffers &device,
                           int width, int height, std::size_t *shared_bytes,
                           std::size_t *shared_opt_bytes) {
   dim3 block(options.block, options.block);
@@ -477,55 +477,55 @@ KernelTimings run_kernels(const Options &options, const DeviceBuffers &device,
                       (options.block + 2) * sizeof(int);
 
   auto global_launch = [&]() {
-    sobel_global_kernel<<<grid, block>>>(device.input, device.global, width,
+    SobelGlobalKernel<<<grid, block>>>(device.input, device.global, width,
                                          height);
-    check_cuda(cudaGetLastError(), "sobel_global_kernel");
+    CheckCuda(cudaGetLastError(), "SobelGlobalKernel");
   };
   auto shared_launch = [&]() {
-    sobel_shared_kernel<<<grid, block, *shared_bytes>>>(device.input,
+    SobelSharedKernel<<<grid, block, *shared_bytes>>>(device.input,
                                                         device.shared, width,
                                                         height);
-    check_cuda(cudaGetLastError(), "sobel_shared_kernel");
+    CheckCuda(cudaGetLastError(), "SobelSharedKernel");
   };
   auto shared_opt_launch = [&]() {
     if (options.block == 8) {
-      launch_shared_optimized_kernel<8>(device.input, device.shared_opt, width,
+      LaunchSharedOptimizedKernel<8>(device.input, device.shared_opt, width,
                                         height, grid);
     } else if (options.block == 16) {
-      launch_shared_optimized_kernel<16>(device.input, device.shared_opt, width,
+      LaunchSharedOptimizedKernel<16>(device.input, device.shared_opt, width,
                                          height, grid);
     } else {
-      launch_shared_optimized_kernel<32>(device.input, device.shared_opt, width,
+      LaunchSharedOptimizedKernel<32>(device.input, device.shared_opt, width,
                                          height, grid);
     }
   };
 
   KernelTimings timings;
-  timings.global = benchmark(global_launch, options.repeat);
-  timings.shared = benchmark(shared_launch, options.repeat);
-  timings.shared_opt = benchmark(shared_opt_launch, options.repeat);
+  timings.global = Benchmark(global_launch, options.repeat);
+  timings.shared = Benchmark(shared_launch, options.repeat);
+  timings.shared_opt = Benchmark(shared_opt_launch, options.repeat);
   return timings;
 }
 
-void copy_device_outputs(const DeviceBuffers &device, std::size_t image_size,
+void CopyDeviceOutputs(const DeviceBuffers &device, std::size_t image_size,
                          std::vector<unsigned char> *global_output,
                          std::vector<unsigned char> *shared_output,
                          std::vector<unsigned char> *shared_opt_output) {
   global_output->resize(image_size);
   shared_output->resize(image_size);
   shared_opt_output->resize(image_size);
-  check_cuda(cudaMemcpy(global_output->data(), device.global, image_size,
+  CheckCuda(cudaMemcpy(global_output->data(), device.global, image_size,
                         cudaMemcpyDeviceToHost),
              "copy global output D2H");
-  check_cuda(cudaMemcpy(shared_output->data(), device.shared, image_size,
+  CheckCuda(cudaMemcpy(shared_output->data(), device.shared, image_size,
                         cudaMemcpyDeviceToHost),
              "copy shared output D2H");
-  check_cuda(cudaMemcpy(shared_opt_output->data(), device.shared_opt,
+  CheckCuda(cudaMemcpy(shared_opt_output->data(), device.shared_opt,
                         image_size, cudaMemcpyDeviceToHost),
              "copy shared_opt output D2H");
 }
 
-ValidationResults compare_outputs(
+ValidationResults CompareOutputs(
     const std::vector<unsigned char> &global_output,
     const std::vector<unsigned char> &shared_output,
     const std::vector<unsigned char> &shared_opt_output) {
@@ -548,7 +548,7 @@ ValidationResults compare_outputs(
   return result;
 }
 
-const unsigned char *select_device_output(const Options &options,
+const unsigned char *SelectDeviceOutput(const Options &options,
                                           const DeviceBuffers &device) {
   if (options.mode == "shared") {
     return device.shared;
@@ -559,29 +559,29 @@ const unsigned char *select_device_output(const Options &options,
   return device.global;
 }
 
-float copy_selected_output(const unsigned char *selected_device,
+float CopySelectedOutput(const unsigned char *selected_device,
                            std::size_t image_size,
                            std::vector<unsigned char> *selected) {
   selected->resize(image_size);
   cudaEvent_t start;
   cudaEvent_t stop;
-  check_cuda(cudaEventCreate(&start), "cudaEventCreate D2H start");
-  check_cuda(cudaEventCreate(&stop), "cudaEventCreate D2H stop");
-  check_cuda(cudaEventRecord(start), "record D2H start");
-  check_cuda(cudaMemcpy(selected->data(), selected_device, image_size,
+  CheckCuda(cudaEventCreate(&start), "cudaEventCreate D2H start");
+  CheckCuda(cudaEventCreate(&stop), "cudaEventCreate D2H stop");
+  CheckCuda(cudaEventRecord(start), "record D2H start");
+  CheckCuda(cudaMemcpy(selected->data(), selected_device, image_size,
                         cudaMemcpyDeviceToHost),
              "copy selected output D2H");
-  check_cuda(cudaEventRecord(stop), "record D2H stop");
-  check_cuda(cudaEventSynchronize(stop), "sync D2H");
+  CheckCuda(cudaEventRecord(stop), "record D2H stop");
+  CheckCuda(cudaEventSynchronize(stop), "sync D2H");
 
   float milliseconds = 0.0f;
-  check_cuda(cudaEventElapsedTime(&milliseconds, start, stop), "D2H time");
-  check_cuda(cudaEventDestroy(start), "destroy D2H start");
-  check_cuda(cudaEventDestroy(stop), "destroy D2H stop");
+  CheckCuda(cudaEventElapsedTime(&milliseconds, start, stop), "D2H time");
+  CheckCuda(cudaEventDestroy(start), "destroy D2H start");
+  CheckCuda(cudaEventDestroy(stop), "destroy D2H stop");
   return milliseconds;
 }
 
-void print_results(const Options &options, int width, int height,
+void PrintResults(const Options &options, int width, int height,
                    float h2d_ms, const KernelTimings &kernel_ms, float d2h_ms,
                    std::size_t shared_bytes, std::size_t shared_opt_bytes,
                    const ValidationResults &validation) {
@@ -609,32 +609,32 @@ void print_results(const Options &options, int width, int height,
             << "Validation: OK\n";
 }
 
-int run_submission(const Options &options) {
+int RunSubmission(const Options &options) {
   int width = 0;
   int height = 0;
   std::vector<unsigned char> host_gray;
-  read_png_gray(options.input, &width, &height, &host_gray);
+  ReadPngGray(options.input, &width, &height, &host_gray);
   if (!options.gray_output.empty()) {
-    write_png_gray(options.gray_output, width, height, host_gray);
+    WritePngGray(options.gray_output, width, height, host_gray);
   }
 
   const std::size_t image_size = static_cast<std::size_t>(width) * height;
   DeviceBuffers device;
-  allocate_device_buffers(&device, image_size);
-  float h2d_ms = copy_input_to_device(host_gray, image_size, device.input);
+  AllocateDeviceBuffers(&device, image_size);
+  float h2d_ms = CopyInputToDevice(host_gray, image_size, device.input);
 
   std::size_t shared_bytes = 0;
   std::size_t shared_opt_bytes = 0;
-  KernelTimings kernel_ms = run_kernels(options, device, width, height,
+  KernelTimings kernel_ms = RunKernels(options, device, width, height,
                                         &shared_bytes, &shared_opt_bytes);
 
   std::vector<unsigned char> global_output;
   std::vector<unsigned char> shared_output;
   std::vector<unsigned char> shared_opt_output;
-  copy_device_outputs(device, image_size, &global_output, &shared_output,
+  CopyDeviceOutputs(device, image_size, &global_output, &shared_output,
                      &shared_opt_output);
   ValidationResults validation =
-      compare_outputs(global_output, shared_output, shared_opt_output);
+      CompareOutputs(global_output, shared_output, shared_opt_output);
 
   if (validation.shared_mismatches != 0 ||
       validation.shared_opt_mismatches != 0) {
@@ -644,28 +644,28 @@ int run_submission(const Options &options) {
               << validation.shared_opt_mismatches
               << " pixels, max error " << validation.shared_opt_max_error
               << '\n';
-    free_device_buffers(&device);
+    FreeDeviceBuffers(&device);
     return 1;
   }
 
   std::vector<unsigned char> selected;
-  float d2h_ms = copy_selected_output(
-      select_device_output(options, device), image_size, &selected);
-  write_png_gray(options.output, width, height, selected);
-  print_results(options, width, height, h2d_ms, kernel_ms, d2h_ms,
+  float d2h_ms = CopySelectedOutput(
+      SelectDeviceOutput(options, device), image_size, &selected);
+  WritePngGray(options.output, width, height, selected);
+  PrintResults(options, width, height, h2d_ms, kernel_ms, d2h_ms,
                 shared_bytes, shared_opt_bytes, validation);
-  free_device_buffers(&device);
+  FreeDeviceBuffers(&device);
   return 0;
 }
 
 int main(int argc, char **argv) {
-  Options options = parse_options(argc, argv);
+  Options options = ParseOptions(argc, argv);
   if (options.help) {
-    print_help();
+    PrintHelp();
     return 0;
   }
-  if (!valid_options(options)) {
+  if (!ValidOptions(options)) {
     return 2;
   }
-  return run_submission(options);
+  return RunSubmission(options);
 }
