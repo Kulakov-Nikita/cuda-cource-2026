@@ -206,8 +206,7 @@ __global__ void bankKernel(float *out, int stride, int iterations) {
 double median(std::vector<float> &times) {
   std::sort(times.begin(), times.end());
   std::size_t mid = times.size() / 2;
-  return times.size() % 2 ? times[mid]
-                          : (times[mid - 1] + times[mid]) / 2.0;
+  return times.size() % 2 ? times[mid] : (times[mid - 1] + times[mid]) / 2.0;
 }
 
 template <class F>
