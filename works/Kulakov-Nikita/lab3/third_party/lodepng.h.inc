@@ -23,8 +23,10 @@ freely, subject to the following restrictions:
     distribution.
 */
 
-// Local packaging note: clang-format guards added; implementation unchanged.
-// clang-format off
+// Modified for course packaging: stored as an include file.
+#if defined(__clang__)
+#pragma clang system_header
+#endif
 #ifndef LODEPNG_H
 #define LODEPNG_H
 
@@ -2189,4 +2191,3 @@ https://github.com/lvandeve/lodepng
 *) 12 aug 2005: Initial release (C++, decoder only)
 */
 
-// clang-format on

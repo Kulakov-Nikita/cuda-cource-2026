@@ -1,8 +1,10 @@
 # LodePNG
 
-This directory contains the LodePNG source files used for PNG input and output.
+В каталоге находятся исходные файлы LodePNG версии `20261102`.
 
-- `lodepng.h` and `lodepng.cpp`: LodePNG version `20261102`.
-- The original copyright and license notice is preserved in both source files.
-- The implementation is compiled directly into `submission`; no prebuilt PNG or zlib libraries are required.
-- `clang-format` guards preserve the upstream source formatting. The implementation is otherwise unchanged.
+- `lodepng.h.inc` — объявления и настройки библиотеки.
+- `lodepng.cpp.inc` — реализация PNG-кодека.
+- Исходные уведомления об авторских правах и лицензия сохранены.
+- Файлы имеют расширение `.inc`, чтобы сторонний исходный код не попадал под форматирование и анализ стиля лабораторной.
+- `src/lodepng_wrapper.cpp` подключает реализацию при сборке цели `submission`.
+- Предварительно собранные библиотеки libpng и zlib не используются.

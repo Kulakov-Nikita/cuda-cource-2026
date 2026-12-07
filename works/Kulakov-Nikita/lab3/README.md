@@ -105,7 +105,7 @@ Y = \frac{299R + 587G + 114B + 500}{1000}.
 | PNG codec | LodePNG 20261102 (bundled source) |
 | Python-зависимости | NumPy, SciPy, Pillow |
 
-Для чтения и записи PNG используется исходный код LodePNG из `third_party/lodepng.cpp` и `third_party/lodepng.h`. Он компилируется вместе с программой; предварительно собранные библиотеки и системные пакеты libpng/zlib не требуются.
+Для чтения и записи PNG используется исходный код LodePNG из `third_party/lodepng.cpp.inc` и `third_party/lodepng.h.inc`. Он компилируется вместе с программой; предварительно собранные библиотеки и системные пакеты libpng/zlib не требуются.
 
 ## Компиляция
 

@@ -99,9 +99,7 @@ def assert_gray8_png(path):
 
     with Image.open(path) as image:
         if image.mode != "L":
-            raise RuntimeError(
-                f"{path}: expected Pillow mode L, got {image.mode}"
-            )
+            raise RuntimeError(f"{path}: expected Pillow mode L, got {image.mode}")
 
 
 def run(binary, input_path, output_path, mode, block, gray_path=None):
@@ -169,9 +167,7 @@ def main():
                 for mode in ("global", "shared", "shared_opt"):
                     output_path = directory / f"{mode}.png"
                     gray_output = gray_path if mode == "global" else None
-                    results[mode] = run(
-                        binary, input_path, output_path, mode, block, gray_output
-                    )
+                    results[mode] = run(binary, input_path, output_path, mode, block, gray_output)
 
                 cli_output = directory / "cli.png"
                 cli_result = run(binary, input_path, cli_output, None, block)

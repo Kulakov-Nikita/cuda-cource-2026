@@ -23,14 +23,16 @@ freely, subject to the following restrictions:
     distribution.
 */
 
-// Local packaging note: clang-format guards added; implementation unchanged.
-// clang-format off
+// Modified for course packaging: stored as an include file.
+#if defined(__clang__)
+#pragma clang system_header
+#endif
 /*
 The manual and changelog are in the header file "lodepng.h"
 Rename this file to lodepng.cpp to use it for C++, or to lodepng.c to use it for C.
 */
 
-#include "lodepng.h"
+#include "lodepng.h.inc"
 
 #ifdef LODEPNG_COMPILE_DISK
 #include <limits.h> /* LONG_MAX */
@@ -7274,4 +7276,3 @@ unsigned encode(const std::string& filename,
 } /* namespace lodepng */
 #endif /*LODEPNG_COMPILE_CPP*/
 
-// clang-format on

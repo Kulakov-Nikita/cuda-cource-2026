@@ -1,5 +1,6 @@
-#include "lodepng.h"
 #include <cuda_runtime.h>
+
+#include "../third_party/lodepng.h.inc"
 
 #include <algorithm>
 #include <cmath>

@@ -3,7 +3,7 @@ project(lab3 LANGUAGES CXX CUDA)
 
 find_package(CUDAToolkit REQUIRED)
 
-add_executable(submission src/main.cu third_party/lodepng.cpp)
+add_executable(submission src/main.cu src/lodepng_wrapper.cpp)
 
 target_include_directories(submission PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/third_party")
 
@@ -16,7 +16,6 @@ set_target_properties(
   PROPERTIES CXX_STANDARD 17
              CXX_STANDARD_REQUIRED ON
              CUDA_STANDARD 17
-             CUDA_STANDARD_REQUIRED ON
-)
+             CUDA_STANDARD_REQUIRED ON)
 
 target_compile_options(submission PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:-lineinfo>)
