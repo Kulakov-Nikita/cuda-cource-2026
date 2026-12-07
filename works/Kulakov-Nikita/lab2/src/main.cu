@@ -209,8 +209,7 @@ double median(std::vector<float> &times) {
   return times.size() % 2 ? times[mid] : (times[mid - 1] + times[mid]) / 2.0;
 }
 
-template <class F>
-double measure(F launch, int repeat) {
+template <class F> double measure(F launch, int repeat) {
   launch();
   cudaCheck(cudaDeviceSynchronize());
   cudaEvent_t start, stop;
@@ -342,14 +341,14 @@ int main(int argc, char **argv) {
       },
       o.repeat);
 
-  double tiledMs = measure(
-      [&] { launchTiled(da, db, dt, m, k, n, o.tile); }, o.repeat);
+  double tiledMs =
+      measure([&] { launchTiled(da, db, dt, m, k, n, o.tile); }, o.repeat);
 
   const float oneF = 1.0f, zeroF = 0.0f;
   double cublasMs = measure(
       [&] {
-        blasCheck(cublasSgemm(handle, CUBLAS_OP_N, CUBLAS_OP_N, n, m, k,
-                              &oneF, db, n, da, k, &zeroF, dc, n));
+        blasCheck(cublasSgemm(handle, CUBLAS_OP_N, CUBLAS_OP_N, n, m, k, &oneF,
+                              db, n, da, k, &zeroF, dc, n));
       },
       o.repeat);
 
@@ -367,16 +366,15 @@ int main(int argc, char **argv) {
                        cudaMemcpyDeviceToHost));
 
   double q = 2.0 * k * std::ldexp(1.0, -24);
-  double gamma = q < 1.0 ? q / (1.0 - q)
-                         : std::numeric_limits<double>::infinity();
+  double gamma =
+      q < 1.0 ? q / (1.0 - q) : std::numeric_limits<double>::infinity();
   double errors[3] = {0.0, 0.0, 0.0};
-  const std::vector<float> *results[] = {
-      &naiveResult, &tiledResult, &blasResult};
+  const std::vector<float> *results[] = {&naiveResult, &tiledResult,
+                                         &blasResult};
   for (std::size_t i = 0; i < count; ++i) {
     double tolerance =
-        gamma * scale[i] +
-        8.0 * std::numeric_limits<double>::epsilon() *
-            std::max({1.0, std::abs(ref[i]), scale[i]});
+        gamma * scale[i] + 8.0 * std::numeric_limits<double>::epsilon() *
+                               std::max({1.0, std::abs(ref[i]), scale[i]});
     for (int v = 0; v < 3; ++v) {
       double error = std::abs(static_cast<double>((*results[v])[i]) - ref[i]);
       if (!std::isfinite((*results[v])[i]) || error > tolerance) {
@@ -419,8 +417,8 @@ int main(int argc, char **argv) {
 
   double operations = 2.0 * m * k * n;
   auto gflops = [operations](double ms) { return operations / (ms * 1.0e6); };
-  std::cout << std::fixed << std::setprecision(4)
-            << "M: " << m << ", K: " << k << ", N: " << n << '\n'
+  std::cout << std::fixed << std::setprecision(4) << "M: " << m << ", K: " << k
+            << ", N: " << n << '\n'
             << "Tile: " << o.tile << " x " << o.tile
             << ", warmup: 1, repeat: " << o.repeat << '\n'
             << "Naive: " << naiveMs << " ms, " << gflops(naiveMs)
