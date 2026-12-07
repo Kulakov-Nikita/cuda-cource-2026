@@ -1,8 +1,8 @@
-# Bundled PNG dependencies
+# LodePNG
 
-This directory contains the headers and static libraries used to read and write PNG files without requiring system `libpng-dev` or `zlib1g-dev` packages.
+This directory contains the LodePNG source files used for PNG input and output.
 
-- `libpng`: version 1.6.48, static archive `libpng16.a`.
-- `zlib`: version 1.3.1, static archive `libz.a`.
-
-The static archives are built for Linux x86_64. The original license notices are kept in each library directory.
+- `lodepng.h` and `lodepng.cpp`: LodePNG version `20261102`.
+- The original copyright and license notice is preserved in both source files.
+- The implementation is compiled directly into `submission`; no prebuilt PNG or zlib libraries are required.
+- `clang-format` guards preserve the upstream source formatting. The implementation is otherwise unchanged.

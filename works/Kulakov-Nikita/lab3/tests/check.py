@@ -127,9 +127,7 @@ def main():
                 for mode in ("global", "shared", "shared_opt"):
                     output_path = directory / f"{mode}.png"
                     gray_output = gray_path if mode == "global" else None
-                    results[mode] = run(
-                        binary, input_path, output_path, mode, block, gray_output
-                    )
+                    results[mode] = run(binary, input_path, output_path, mode, block, gray_output)
 
                 gray = np.array(Image.open(gray_path).convert("L"), dtype=np.uint8)
                 expected_gray = grayscale_reference(input_path)
