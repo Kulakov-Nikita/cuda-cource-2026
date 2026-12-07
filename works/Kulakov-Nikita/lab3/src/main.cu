@@ -147,9 +147,21 @@ void readPngGray(const std::string &path, int *width, int *height,
 
 void writePngGray(const std::string &path, int width, int height,
                   const std::vector<unsigned char> &pixels) {
-  const unsigned error =
-      lodepng::encode(path, pixels, static_cast<unsigned>(width),
-                      static_cast<unsigned>(height), LCT_GREY, 8);
+  lodepng::State state;
+  state.encoder.auto_convert = 0;
+  state.info_raw.colortype = LCT_GREY;
+  state.info_raw.bitdepth = 8;
+  state.info_png.color.colortype = LCT_GREY;
+  state.info_png.color.bitdepth = 8;
+  state.info_png.color.key_defined = 0;
+
+  std::vector<unsigned char> encoded;
+  unsigned error = lodepng::encode(encoded, pixels,
+                                   static_cast<unsigned>(width),
+                                   static_cast<unsigned>(height), state);
+  if (error == 0) {
+    error = lodepng::save_file(encoded, path);
+  }
   if (error != 0) {
     std::cerr << "Cannot write PNG " << path << ": "
               << lodepng_error_text(error) << '\n';

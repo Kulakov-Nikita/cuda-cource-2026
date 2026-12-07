@@ -1,4 +1,5 @@
 import argparse
+import struct
 import subprocess
 import tempfile
 from pathlib import Path
@@ -63,6 +64,46 @@ def reference(gray):
     return result
 
 
+def assert_gray8_png(path):
+    data = Path(path).read_bytes()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise RuntimeError(f"{path}: output is not a PNG file")
+
+    offset = 8
+    bit_depth = None
+    color_type = None
+    has_transparency = False
+    while offset + 12 <= len(data):
+        chunk_length = struct.unpack(">I", data[offset : offset + 4])[0]
+        chunk_type = data[offset + 4 : offset + 8]
+        chunk_end = offset + 12 + chunk_length
+        if chunk_end > len(data):
+            raise RuntimeError(f"{path}: truncated PNG chunk")
+        if chunk_type == b"IHDR":
+            if chunk_length != 13:
+                raise RuntimeError(f"{path}: invalid IHDR chunk")
+            bit_depth = data[offset + 16]
+            color_type = data[offset + 17]
+        elif chunk_type == b"tRNS":
+            has_transparency = True
+        elif chunk_type == b"IEND":
+            break
+        offset = chunk_end
+
+    if bit_depth != 8 or color_type != 0 or has_transparency:
+        raise RuntimeError(
+            f"{path}: expected 8-bit grayscale PNG without transparency; "
+            f"got bit_depth={bit_depth}, color_type={color_type}, "
+            f"tRNS={has_transparency}"
+        )
+
+    with Image.open(path) as image:
+        if image.mode != "L":
+            raise RuntimeError(
+                f"{path}: expected Pillow mode L, got {image.mode}"
+            )
+
+
 def run(binary, input_path, output_path, mode, block, gray_path=None):
     command = [
         binary,
@@ -70,13 +111,10 @@ def run(binary, input_path, output_path, mode, block, gray_path=None):
         str(input_path),
         "--output",
         str(output_path),
-        "--mode",
-        mode,
-        "--block",
-        str(block),
-        "--repeat",
-        "2",
     ]
+    if mode is not None:
+        command.extend(["--mode", mode])
+    command.extend(["--block", str(block), "--repeat", "2"])
 
     if gray_path is not None:
         command.extend(["--gray-output", str(gray_path)])
@@ -84,6 +122,10 @@ def run(binary, input_path, output_path, mode, block, gray_path=None):
     result = subprocess.run(command, capture_output=True, text=True)
     if result.returncode != 0:
         raise RuntimeError(result.stderr or result.stdout)
+
+    assert_gray8_png(output_path)
+    if gray_path is not None:
+        assert_gray8_png(gray_path)
     return np.array(Image.open(output_path).convert("L"), dtype=np.uint8)
 
 
@@ -127,7 +169,12 @@ def main():
                 for mode in ("global", "shared", "shared_opt"):
                     output_path = directory / f"{mode}.png"
                     gray_output = gray_path if mode == "global" else None
-                    results[mode] = run(binary, input_path, output_path, mode, block, gray_output)
+                    results[mode] = run(
+                        binary, input_path, output_path, mode, block, gray_output
+                    )
+
+                cli_output = directory / "cli.png"
+                cli_result = run(binary, input_path, cli_output, None, block)
 
                 gray = np.array(Image.open(gray_path).convert("L"), dtype=np.uint8)
                 expected_gray = grayscale_reference(input_path)
@@ -138,6 +185,7 @@ def main():
                     compare(result, expected, name, mode, block)
                     if mode != "global":
                         compare(result, results["global"], name, f"{mode}/global", block)
+                compare(cli_result, expected, name, "cli", block)
 
     print("All Sobel tests passed.")
 
