@@ -142,8 +142,8 @@ void ReadPngGray(const std::string &path, int *width, int *height,
       lodepng::decode(rgb, png_width, png_height, path, LCT_RGB, 8);
 
   if (error != 0) {
-    std::cerr << "Cannot read PNG " << path << ": "
-              << lodepng_error_text(error) << '\n';
+    std::cerr << "Cannot read PNG " << path << ": " << lodepng_error_text(error)
+              << '\n';
     std::exit(2);
   }
 
