@@ -140,21 +140,35 @@ __global__ void naive(const float *a, const float *b, float *c, int m, int k,
 template <int T>
 __global__ void tiled(const float *a, const float *b, float *c, int m, int k,
                       int n) {
-  __shared__ float as[T][T], bs[T][T];
+  // B is stored transposed in shared memory. The extra column (T + 1)
+  // avoids shared-memory bank conflicts for the transposed access pattern.
+  __shared__ float as[T][T];
+  __shared__ float bs[T][T + 1];
+
   int row = blockIdx.y * T + threadIdx.y;
   int col = blockIdx.x * T + threadIdx.x;
   float sum = 0.0f;
 
   for (int base = 0; base < k; base += T) {
-    int ac = base + threadIdx.x, br = base + threadIdx.y;
-    as[threadIdx.y][threadIdx.x] = row < m && ac < k ? a[row * k + ac] : 0.0f;
-    bs[threadIdx.y][threadIdx.x] = br < k && col < n ? b[br * n + col] : 0.0f;
+    int a_col = base + threadIdx.x;
+    int b_row = base + threadIdx.y;
+
+    // Threads with adjacent threadIdx.x read adjacent columns of each B row.
+    // Store the tile transposed: [column][k].
+    as[threadIdx.y][threadIdx.x] =
+        (row < m && a_col < k) ? a[row * k + a_col] : 0.0f;
+    bs[threadIdx.x][threadIdx.y] =
+        (b_row < k && col < n) ? b[b_row * n + col] : 0.0f;
+
     __syncthreads();
+
     for (int i = 0; i < T; ++i) {
-      sum = fmaf(as[threadIdx.y][i], bs[i][threadIdx.x], sum);
+      sum = fmaf(as[threadIdx.y][i], bs[threadIdx.x][i], sum);
     }
+
     __syncthreads();
   }
+
   if (row < m && col < n) {
     c[row * n + col] = sum;
   }
@@ -418,7 +432,8 @@ int main(int argc, char **argv) {
             << " GFLOP/s\n"
             << "H2D (A and B): " << h2d << " ms\n"
             << "D2H (selected C): " << d2h << " ms\n"
-            << "Shared memory: " << 2 * o.tile * o.tile * sizeof(float)
+            << "Shared memory: "
+            << (o.tile * o.tile + o.tile * (o.tile + 1)) * sizeof(float)
             << " bytes/block\n"
             << "Max abs error (naive/tiled/cuBLAS): " << errors[0] << "/"
             << errors[1] << "/" << errors[2] << '\n'
