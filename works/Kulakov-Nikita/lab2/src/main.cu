@@ -329,8 +329,8 @@ int main(int argc, char **argv) {
   blasCheck(cublasCreate(&handle));
   blasCheck(cublasSetMathMode(handle, CUBLAS_DEFAULT_MATH));
   const double oneD = 1.0, zeroD = 0.0;
-  blasCheck(cublasDgemm(handle, CUBLAS_OP_N, CUBLAS_OP_N, n, m, k, &oneD,
-                        db64, n, da64, k, &zeroD, reference, n));
+  blasCheck(cublasDgemm(handle, CUBLAS_OP_N, CUBLAS_OP_N, n, m, k, &oneD, db64,
+                        n, da64, k, &zeroD, reference, n));
   blasCheck(cublasDgemm(handle, CUBLAS_OP_N, CUBLAS_OP_N, n, m, k, &oneD,
                         dab64, n, daa64, k, &zeroD, sumAbs, n));
 
