@@ -100,14 +100,15 @@ Y = \frac{299R + 587G + 114B + 500}{1000}.
 | C++ compiler | g++ 13.3.0 |
 | Python | 3.12.14 |
 | Nsight Compute | 2026.3.1.0 |
-| Системная библиотека | libpng |
+| PNG codec | libpng 1.6.48 (bundled static library) |
+| Compression | zlib 1.3.1 (bundled static library) |
 | Python-зависимости | NumPy, SciPy, Pillow |
 
-Версии NumPy, SciPy, Pillow и libpng в выводе окружения не зафиксированы.
+Для сборки используются статические библиотеки libpng и zlib, включённые в `third_party`. Архивы собраны для Linux x86_64; системная установка `libpng-dev` и `zlib1g-dev` не требуется.
 
 ## Сборка
 
-Для сборки требуются CUDA Toolkit, CMake, C++ compiler и библиотека libpng. Для Python-тестов используются NumPy, SciPy и Pillow.
+Для сборки требуются CUDA Toolkit, CMake и C++ compiler. Статические библиотеки libpng и zlib, а также необходимые заголовки находятся в `third_party`, поэтому устанавливать системные пакеты libpng и zlib не нужно. Для Python-тестов используются NumPy, SciPy и Pillow.
 
 Сборка выполняется из каталога `works/Kulakov-Nikita/lab3`:
 
