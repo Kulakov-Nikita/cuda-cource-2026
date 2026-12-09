@@ -1,4 +1,6 @@
 """Host emulation of tile loading and per-thread output (not a CUDA test)."""
+
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -56,12 +58,21 @@ int main() {
 """
 
 source = (Path(__file__).resolve().parents[1] / "src/main.cu").read_text()
-start = source.index("__device__ __forceinline__ unsigned char MakeSobelMagnitude")
-end = source.index("template <int B>\n__global__ void __launch_bounds__", start)
+start = re.search(
+    r"__device__\s+__forceinline__\s+unsigned\s+char\s+MakeSobelMagnitude",
+    source,
+).start()
+end_match = re.search(
+    r"template\s*<int B>\s+__global__\s+void\s+__launch_bounds__",
+    source[start:],
+)
+end = start + end_match.start()
 with tempfile.TemporaryDirectory() as directory:
     cpp = Path(directory) / "verify.cpp"
     binary = Path(directory) / "verify"
     cpp.write_text(PREFIX + source[start:end] + HARNESS)
-    subprocess.run(["g++", "-std=c++17", "-O2", "-fsanitize=undefined",
-                    str(cpp), "-o", str(binary)], check=True)
+    subprocess.run(
+        ["g++", "-std=c++17", "-O2", "-fsanitize=undefined", str(cpp), "-o", str(binary)],
+        check=True,
+    )
     subprocess.run([str(binary)], check=True)

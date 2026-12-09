@@ -16,8 +16,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("binary", help="Path to build/submission")
     parser.add_argument("--repeat", type=int, default=30)
-    parser.add_argument("--size", action="append", metavar="WIDTHxHEIGHT",
-                        help="Image size; repeat for multiple sizes")
+    parser.add_argument(
+        "--size",
+        action="append",
+        metavar="WIDTHxHEIGHT",
+        help="Image size; repeat for multiple sizes",
+    )
     args = parser.parse_args()
 
     binary = str(Path(args.binary).resolve())

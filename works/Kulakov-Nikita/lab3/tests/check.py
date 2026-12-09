@@ -32,10 +32,20 @@ def make_images(directory):
     images["random-29x37"] = rng.integers(0, 256, size=(29, 37), dtype=np.uint8)
 
     # Exercise packed-word alignment, every possible tail length and tile seams.
-    for width, height in ((3, 3), (4, 9), (5, 7), (127, 9), (128, 33),
-                          (129, 35), (130, 17), (131, 3), (257, 65)):
+    for width, height in (
+        (3, 3),
+        (4, 9),
+        (5, 7),
+        (127, 9),
+        (128, 33),
+        (129, 35),
+        (130, 17),
+        (131, 3),
+        (257, 65),
+    ):
         images[f"packed-{width}x{height}"] = rng.integers(
-            0, 256, size=(height, width), dtype=np.uint8)
+            0, 256, size=(height, width), dtype=np.uint8
+        )
 
     paths = {}
     for name, pixels in images.items():
