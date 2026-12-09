@@ -16,11 +16,20 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("binary", help="Path to build/submission")
     parser.add_argument("--repeat", type=int, default=30)
+    parser.add_argument("--size", action="append", metavar="WIDTHxHEIGHT",
+                        help="Image size; repeat for multiple sizes")
     args = parser.parse_args()
 
     binary = str(Path(args.binary).resolve())
     generator = Path(__file__).with_name("generate_image.py")
     sizes = ((96, 64), (640, 480), (1920, 1080))
+    if args.size:
+        try:
+            sizes = tuple(tuple(map(int, size.lower().split("x"))) for size in args.size)
+            if any(len(size) != 2 or min(size) <= 0 for size in sizes):
+                raise ValueError
+        except ValueError:
+            parser.error("--size must be WIDTHxHEIGHT with positive dimensions")
     blocks = (8, 16, 32)
 
     if args.repeat < 1:
