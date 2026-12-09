@@ -14,7 +14,7 @@
 
 #include "../third_party/lodepng.h.inc"
 
-void CheckCuda(cudaError_t error, const char *operation) {
+void CheckCuda(cudaError_t error, const char* operation) {
   if (error != cudaSuccess) {
     std::cerr << operation << ": " << cudaGetErrorString(error) << '\n';
     std::exit(1);
@@ -32,10 +32,10 @@ struct Options {
 };
 
 struct DeviceBuffers {
-  unsigned char *input = nullptr;
-  unsigned char *global = nullptr;
-  unsigned char *shared = nullptr;
-  unsigned char *shared_opt = nullptr;
+  unsigned char* input = nullptr;
+  unsigned char* global = nullptr;
+  unsigned char* shared = nullptr;
+  unsigned char* shared_opt = nullptr;
 };
 
 struct KernelTimings {
@@ -68,7 +68,7 @@ void PrintHelp() {
       << "Grayscale: (299 * R + 587 * G + 114 * B + 500) / 1000.\n";
 }
 
-int ParseInt(const char *value, const char *name) {
+int ParseInt(const char* value, const char* name) {
   try {
     std::size_t used = 0;
     int result = std::stoi(value, &used);
@@ -82,7 +82,7 @@ int ParseInt(const char *value, const char *name) {
   }
 }
 
-Options ParseOptions(int argc, char **argv) {
+Options ParseOptions(int argc, char** argv) {
   Options options;
 
   for (int i = 1; i < argc; ++i) {
@@ -98,7 +98,7 @@ Options ParseOptions(int argc, char **argv) {
         std::exit(2);
       }
 
-      const char *value = argv[++i];
+      const char* value = argv[++i];
       if (arg == "--input") {
         options.input = value;
       } else if (arg == "--output") {
@@ -121,7 +121,7 @@ Options ParseOptions(int argc, char **argv) {
   return options;
 }
 
-bool ValidOptions(const Options &options) {
+bool ValidOptions(const Options& options) {
   bool valid_mode = options.mode == "global" || options.mode == "shared" ||
                     options.mode == "shared_opt";
   bool valid_block =
@@ -136,8 +136,8 @@ bool ValidOptions(const Options &options) {
   return true;
 }
 
-void ReadPngGray(const std::string &path, int *width, int *height,
-                 std::vector<unsigned char> *pixels) {
+void ReadPngGray(const std::string& path, int* width, int* height,
+                 std::vector<unsigned char>* pixels) {
   std::vector<unsigned char> rgb;
   unsigned png_width = 0;
   unsigned png_height = 0;
@@ -179,8 +179,8 @@ void ReadPngGray(const std::string &path, int *width, int *height,
   }
 }
 
-void WritePngGray(const std::string &path, int width, int height,
-                  const std::vector<unsigned char> &pixels) {
+void WritePngGray(const std::string& path, int width, int height,
+                  const std::vector<unsigned char>& pixels) {
   lodepng::State state;
   state.encoder.auto_convert = 0;
   state.info_raw.colortype = LCT_GREY;
@@ -229,8 +229,8 @@ __device__ bool IsBorderPixel(int x, int y, int width, int height) {
 // Every warp processes 32 consecutive X coordinates from one logical row.
 // The physical block remains square (8x8, 16x16 or 32x32), but its threads
 // are mapped to a logical output tile of 32 x (threads_per_block / 32).
-__global__ void SobelGlobalKernel(const unsigned char *input,
-                                  unsigned char *output, int width,
+__global__ void SobelGlobalKernel(const unsigned char* input,
+                                  unsigned char* output, int width,
                                   int height) {
   constexpr int warp_size = 32;
   int thread_id = static_cast<int>(threadIdx.y) * blockDim.x +
@@ -271,7 +271,7 @@ constexpr int tile_words = packed_warp_size + 2;
 
 using PixelWord = std::uint32_t;
 
-__device__ __forceinline__ PixelWord LoadWord(const unsigned char *input,
+__device__ __forceinline__ PixelWord LoadWord(const unsigned char* input,
                                               unsigned int width,
                                               unsigned int height,
                                               unsigned int x, unsigned int y) {
@@ -281,7 +281,7 @@ __device__ __forceinline__ PixelWord LoadWord(const unsigned char *input,
   const unsigned int index = y * width + x;
   // cudaMalloc gives an aligned base. Check each row separately.
   if (width - x >= 4 && (index & 3U) == 0) {
-    return *reinterpret_cast<const PixelWord *>(input + index);
+    return *reinterpret_cast<const PixelWord*>(input + index);
   }
   PixelWord word = 0;
 #pragma unroll
@@ -293,12 +293,12 @@ __device__ __forceinline__ PixelWord LoadWord(const unsigned char *input,
   return word;
 }
 
-__device__ __forceinline__ void StoreWord(unsigned char *output,
+__device__ __forceinline__ void StoreWord(unsigned char* output,
                                           unsigned int width, unsigned int x,
                                           unsigned int y, PixelWord word) {
   const unsigned int index = y * width + x;
   if (width - x >= 4 && (index & 3U) == 0) {
-    *reinterpret_cast<PixelWord *>(output + index) = word;
+    *reinterpret_cast<PixelWord*>(output + index) = word;
   } else {
 #pragma unroll
     for (int i = 0; i < 4; ++i) {
@@ -309,7 +309,7 @@ __device__ __forceinline__ void StoreWord(unsigned char *output,
   }
 }
 
-__device__ __forceinline__ PixelWord LoadSide(const unsigned char *input,
+__device__ __forceinline__ PixelWord LoadSide(const unsigned char* input,
                                               unsigned int width,
                                               unsigned int height,
                                               unsigned int x, unsigned int y) {
@@ -320,10 +320,9 @@ __device__ __forceinline__ PixelWord LoadSide(const unsigned char *input,
 // Unlike a generic loop over all pixels, the common path is one aligned
 // word per thread. Only a small subset of threads loads the halo.
 template <int B>
-__device__ __forceinline__ void
-LoadPackedTile(const unsigned char *input, unsigned int width,
-               unsigned int height, PixelWord *tile, unsigned int origin_x,
-               unsigned int origin_y, int tid) {
+__device__ __forceinline__ void LoadPackedTile(
+    const unsigned char* input, unsigned int width, unsigned int height,
+    PixelWord* tile, unsigned int origin_x, unsigned int origin_y, int tid) {
   constexpr int rows = B * B / packed_warp_size;
   constexpr int side_start = 2 * packed_warp_size;
   constexpr int halo_count = side_start + 2 * (rows + 2);
@@ -362,13 +361,14 @@ struct PackedRow {
   PixelWord right;
 };
 
-__device__ __forceinline__ PackedRow ReadPackedRow(const PixelWord *p) {
+__device__ __forceinline__ PackedRow ReadPackedRow(const PixelWord* p) {
   return {p[1], p[0] >> 24, p[2] & 255U};
 }
 
 // I=0 is the left halo byte; I=1..4 are the four center bytes;
 // I=5 is the right halo byte. All shifts are known at compile time.
-template <int I> __device__ __forceinline__ int ByteAt(PackedRow row) {
+template <int I>
+__device__ __forceinline__ int ByteAt(PackedRow row) {
   if constexpr (I == 0) {
     return row.left;
   } else if constexpr (I == 5) {
@@ -379,8 +379,9 @@ template <int I> __device__ __forceinline__ int ByteAt(PackedRow row) {
 }
 
 template <int I>
-__device__ __forceinline__ unsigned char
-DirectPixel(PackedRow top, PackedRow middle, PackedRow bottom) {
+__device__ __forceinline__ unsigned char DirectPixel(PackedRow top,
+                                                     PackedRow middle,
+                                                     PackedRow bottom) {
   return MakeSobelPixel(ByteAt<I>(top), ByteAt<I + 1>(top), ByteAt<I + 2>(top),
                         ByteAt<I>(middle), ByteAt<I + 2>(middle),
                         ByteAt<I>(bottom), ByteAt<I + 1>(bottom),
@@ -401,8 +402,9 @@ __device__ __forceinline__ ColumnTerms MakeColumn(PackedRow top,
   return {t + 2 * ByteAt<I>(middle) + b, b - t};
 }
 
-__device__ __forceinline__ unsigned char
-FromColumns(ColumnTerms left, ColumnTerms center, ColumnTerms right) {
+__device__ __forceinline__ unsigned char FromColumns(ColumnTerms left,
+                                                     ColumnTerms center,
+                                                     ColumnTerms right) {
   return MakeSobelMagnitude(right.sum - left.sum,
                             left.diff + 2 * center.diff + right.diff);
 }
@@ -437,10 +439,10 @@ __device__ __forceinline__ PixelWord ComputeFour(PackedRow top,
 }
 
 template <bool Optimized>
-__device__ __forceinline__ void
-FinishPackedTile(unsigned char *output, unsigned int width, unsigned int height,
-                 const PixelWord *tile, unsigned int origin_x,
-                 unsigned int origin_y, int tid) {
+__device__ __forceinline__ void FinishPackedTile(
+    unsigned char* output, unsigned int width, unsigned int height,
+    const PixelWord* tile, unsigned int origin_x, unsigned int origin_y,
+    int tid) {
   const int lane = tid % packed_warp_size;
   const int warp = tid / packed_warp_size;
   const unsigned int x = origin_x + 4 * lane;
@@ -469,8 +471,8 @@ FinishPackedTile(unsigned char *output, unsigned int width, unsigned int height,
 }
 
 template <int B>
-__global__ void __launch_bounds__(B *B)
-    SobelSharedKernel(const unsigned char *input, unsigned char *output,
+__global__ void __launch_bounds__(B* B)
+    SobelSharedKernel(const unsigned char* input, unsigned char* output,
                       int width, int height) {
   extern __shared__ PixelWord tile[];
   const int tid = threadIdx.y * B + threadIdx.x;
@@ -482,9 +484,9 @@ __global__ void __launch_bounds__(B *B)
 }
 
 template <int B>
-__global__ void __launch_bounds__(B *B)
-    SobelSharedOptimizedKernel(const unsigned char *input,
-                               unsigned char *output, int width, int height) {
+__global__ void __launch_bounds__(B* B)
+    SobelSharedOptimizedKernel(const unsigned char* input,
+                               unsigned char* output, int width, int height) {
   __shared__ PixelWord tile[(B * B / packed_warp_size + 2) * tile_words];
   const int tid = threadIdx.y * B + threadIdx.x;
   const unsigned int ox = blockIdx.x * (packed_warp_size * pixels_per_thread);
@@ -495,7 +497,7 @@ __global__ void __launch_bounds__(B *B)
 }
 
 template <int B>
-void LaunchPackedKernel(const unsigned char *input, unsigned char *output,
+void LaunchPackedKernel(const unsigned char* input, unsigned char* output,
                         int width, int height, dim3 grid,
                         std::size_t shared_bytes, bool optimized) {
   dim3 block(B, B);
@@ -519,7 +521,8 @@ double Median(std::vector<float> values) {
   return values[middle];
 }
 
-template <typename Function> double Benchmark(Function function, int repeat) {
+template <typename Function>
+double Benchmark(Function function, int repeat) {
   constexpr int warmup_launches = 5;
   constexpr int launches_per_sample = 20;
   for (int i = 0; i < warmup_launches; ++i) {
@@ -553,7 +556,7 @@ template <typename Function> double Benchmark(Function function, int repeat) {
   return Median(times);
 }
 
-void AllocateDeviceBuffers(DeviceBuffers *device, std::size_t image_size) {
+void AllocateDeviceBuffers(DeviceBuffers* device, std::size_t image_size) {
   CheckCuda(cudaMalloc(&device->input, image_size), "cudaMalloc input");
   CheckCuda(cudaMalloc(&device->global, image_size), "cudaMalloc global");
   CheckCuda(cudaMalloc(&device->shared, image_size), "cudaMalloc shared");
@@ -561,15 +564,15 @@ void AllocateDeviceBuffers(DeviceBuffers *device, std::size_t image_size) {
             "cudaMalloc shared_opt");
 }
 
-void FreeDeviceBuffers(DeviceBuffers *device) {
+void FreeDeviceBuffers(DeviceBuffers* device) {
   CheckCuda(cudaFree(device->input), "cudaFree input");
   CheckCuda(cudaFree(device->global), "cudaFree global");
   CheckCuda(cudaFree(device->shared), "cudaFree shared");
   CheckCuda(cudaFree(device->shared_opt), "cudaFree shared_opt");
 }
 
-float CopyInputToDevice(const std::vector<unsigned char> &host_gray,
-                        std::size_t image_size, unsigned char *device_input) {
+float CopyInputToDevice(const std::vector<unsigned char>& host_gray,
+                        std::size_t image_size, unsigned char* device_input) {
   cudaEvent_t start;
   cudaEvent_t stop;
   CheckCuda(cudaEventCreate(&start), "cudaEventCreate H2D start");
@@ -588,9 +591,9 @@ float CopyInputToDevice(const std::vector<unsigned char> &host_gray,
   return milliseconds;
 }
 
-KernelTimings RunKernels(const Options &options, const DeviceBuffers &device,
-                         int width, int height, std::size_t *shared_bytes,
-                         std::size_t *shared_opt_bytes) {
+KernelTimings RunKernels(const Options& options, const DeviceBuffers& device,
+                         int width, int height, std::size_t* shared_bytes,
+                         std::size_t* shared_opt_bytes) {
   const int warp_count = options.block * options.block / packed_warp_size;
   dim3 block(options.block, options.block);
   dim3 grid((width - 1) / packed_warp_size + 1, (height - 1) / warp_count + 1);
@@ -605,7 +608,7 @@ KernelTimings RunKernels(const Options &options, const DeviceBuffers &device,
     CheckCuda(cudaGetLastError(), "SobelGlobalKernel");
   };
   auto launch_packed = [&](bool optimized) {
-    auto *output = optimized ? device.shared_opt : device.shared;
+    auto* output = optimized ? device.shared_opt : device.shared;
     if (options.block == 8) {
       LaunchPackedKernel<8>(device.input, output, width, height, packed_grid,
                             *shared_bytes, optimized);
@@ -627,10 +630,10 @@ KernelTimings RunKernels(const Options &options, const DeviceBuffers &device,
   return timings;
 }
 
-void CopyDeviceOutputs(const DeviceBuffers &device, std::size_t image_size,
-                       std::vector<unsigned char> *global_output,
-                       std::vector<unsigned char> *shared_output,
-                       std::vector<unsigned char> *shared_opt_output) {
+void CopyDeviceOutputs(const DeviceBuffers& device, std::size_t image_size,
+                       std::vector<unsigned char>* global_output,
+                       std::vector<unsigned char>* shared_output,
+                       std::vector<unsigned char>* shared_opt_output) {
   global_output->resize(image_size);
   shared_output->resize(image_size);
   shared_opt_output->resize(image_size);
@@ -645,10 +648,10 @@ void CopyDeviceOutputs(const DeviceBuffers &device, std::size_t image_size,
             "copy shared_opt output D2H");
 }
 
-ValidationResults
-CompareOutputs(const std::vector<unsigned char> &global_output,
-               const std::vector<unsigned char> &shared_output,
-               const std::vector<unsigned char> &shared_opt_output) {
+ValidationResults CompareOutputs(
+    const std::vector<unsigned char>& global_output,
+    const std::vector<unsigned char>& shared_output,
+    const std::vector<unsigned char>& shared_opt_output) {
   ValidationResults result;
   for (std::size_t i = 0; i < global_output.size(); ++i) {
     int shared_error = std::abs(static_cast<int>(global_output[i]) -
@@ -668,8 +671,8 @@ CompareOutputs(const std::vector<unsigned char> &global_output,
   return result;
 }
 
-const unsigned char *SelectDeviceOutput(const Options &options,
-                                        const DeviceBuffers &device) {
+const unsigned char* SelectDeviceOutput(const Options& options,
+                                        const DeviceBuffers& device) {
   if (options.mode == "shared") {
     return device.shared;
   }
@@ -679,9 +682,9 @@ const unsigned char *SelectDeviceOutput(const Options &options,
   return device.global;
 }
 
-float CopySelectedOutput(const unsigned char *selected_device,
+float CopySelectedOutput(const unsigned char* selected_device,
                          std::size_t image_size,
-                         std::vector<unsigned char> *selected) {
+                         std::vector<unsigned char>* selected) {
   selected->resize(image_size);
   cudaEvent_t start;
   cudaEvent_t stop;
@@ -701,10 +704,10 @@ float CopySelectedOutput(const unsigned char *selected_device,
   return milliseconds;
 }
 
-void PrintResults(const Options &options, int width, int height, float h2d_ms,
-                  const KernelTimings &kernel_ms, float d2h_ms,
+void PrintResults(const Options& options, int width, int height, float h2d_ms,
+                  const KernelTimings& kernel_ms, float d2h_ms,
                   std::size_t shared_bytes, std::size_t shared_opt_bytes,
-                  const ValidationResults &validation) {
+                  const ValidationResults& validation) {
   std::cout << std::fixed << std::setprecision(4) << "Image: " << width << " x "
             << height << '\n'
             << "Mode written: " << options.mode << '\n'
@@ -735,7 +738,7 @@ void PrintResults(const Options &options, int width, int height, float h2d_ms,
             << "Validation: OK\n";
 }
 
-int RunSubmission(const Options &options) {
+int RunSubmission(const Options& options) {
   int width = 0;
   int height = 0;
   std::vector<unsigned char> host_gray;
@@ -783,7 +786,7 @@ int RunSubmission(const Options &options) {
   return 0;
 }
 
-int main(int argc, char **argv) {
+int main(int argc, char** argv) {
   Options options = ParseOptions(argc, argv);
   if (options.help) {
     PrintHelp();
