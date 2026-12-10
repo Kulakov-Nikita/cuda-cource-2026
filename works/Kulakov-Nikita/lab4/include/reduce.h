@@ -9,8 +9,9 @@ constexpr int reduce_block = 256;
 constexpr int reduce_grid_limit = 256;
 
 int ReducePartialCount(int count);
-void ReduceSum(const float *input, int count, float scale, float *partial, float *output);
+void ReduceSum(const float *input, int count, float scale, float *partial,
+               float *output);
 
-} // namespace lab4
+}  // namespace lab4
 
-#endif // LAB4_REDUCE_H
+#endif  // LAB4_REDUCE_H
