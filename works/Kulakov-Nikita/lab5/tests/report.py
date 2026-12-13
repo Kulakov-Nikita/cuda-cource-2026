@@ -24,6 +24,7 @@ def table(rows, fields):
 
 def main():
     train, test, ref = (RESULTS / f"{name}.log" for name in ("train", "eval", "reference"))
+
     def metrics(log, test_metrics):
         selected = values(log, "checkpoint_epoch=")
         epoch = selected["checkpoint_epoch"]

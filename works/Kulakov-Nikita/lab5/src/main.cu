@@ -228,7 +228,8 @@ float EpochLearningRate(float peak, int epoch, int epochs, bool large) {
   const int decay_intervals = epochs - warmup - 1;
   if (decay_intervals <= 0) return peak;
   const double progress = static_cast<double>(epoch - warmup) / decay_intervals;
-  return static_cast<float>(peak * (0.1 + 0.45 * (1 + std::cos(pi * progress))));
+  return static_cast<float>(peak *
+                            (0.1 + 0.45 * (1 + std::cos(pi * progress))));
 }
 
 void Train(const Options& o, const Dataset& data, Model& model) {
@@ -247,8 +248,9 @@ void Train(const Options& o, const Dataset& data, Model& model) {
   const bool large = data.Size() > 4096;
   const float peak_lr = o.lr > 0 ? o.lr : (large ? 0.003f : 0.025f);
   int batches = static_cast<int>((train.size() + o.batch - 1) / o.batch);
-  const int epochs =
-      o.epochs ? o.epochs : (large ? 30 : std::max(8, std::min(80, 640 / batches)));
+  const int default_epochs =
+      large ? 30 : std::max(8, std::min(80, 640 / batches));
+  const int epochs = o.epochs ? o.epochs : default_epochs;
   std::cout << "seed=" << o.seed << " batch=" << o.batch << " lr=" << peak_lr
             << " epochs=" << epochs << " train=" << train.size()
             << " validation=" << val.size() << " fused=" << o.fused << '\n';
@@ -269,7 +271,8 @@ void Train(const Options& o, const Dataset& data, Model& model) {
                      nullptr, nullptr);
     if (large && !val.empty() &&
         (best_epoch == 0 || v.correct > best_validation.correct ||
-         (v.correct == best_validation.correct && v.loss < best_validation.loss))) {
+         (v.correct == best_validation.correct &&
+          v.loss < best_validation.loss))) {
       best_epoch = epoch + 1;
       best_validation = v;
       best_weights = model.Weights();

@@ -106,7 +106,9 @@ def main():
         vl, va = run(model, pixels, labels, val, args.batch)
         if large and val and (best is None or (va, -vl) > (best[0], -best[1])):
             best = (va, vl, epoch + 1)
-            best_weights = {name: tensor.detach().clone() for name, tensor in model.state_dict().items()}
+            best_weights = {
+                name: tensor.detach().clone() for name, tensor in model.state_dict().items()
+            }
         print(
             f"epoch={epoch + 1} lr={lr} train_loss={tl} train_accuracy={ta} val_loss={vl} val_accuracy={va}",
             flush=True,

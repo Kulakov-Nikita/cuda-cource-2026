@@ -10,4 +10,3 @@ __pycache__/
 !results/baseline/
 !results/**/*.log
 !results/**/*.csv
-!results/baseline/profile.nsys-rep
